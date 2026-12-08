@@ -1,0 +1,1888 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Dashline — 100m Sprint</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f7f5ef;
+      --muted: #9ba8ae;
+      --lime: #d7fa54;
+      --coral: #ff765e;
+      --panel: #18242c;
+      --line: rgba(255,255,255,.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% -20%, rgba(62, 96, 93, .32), transparent 55%),
+        #101820;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .page {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 28px 0 32px;
+    }
+
+    .topbar, .brand, .top-meta, .section-heading, .race-footer, .result-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar { gap: 16px; }
+    .brand { justify-content: flex-start; gap: 11px; }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 11px;
+      color: #101820;
+      background: var(--lime);
+      font-size: 19px;
+      font-weight: 950;
+      transform: skew(-8deg);
+    }
+    .brand-name { font-size: 14px; font-weight: 900; letter-spacing: .16em; }
+    .top-meta { gap: 9px; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px var(--lime); }
+    .menu-bar {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 999px;
+      background: rgba(255,255,255,.045);
+    }
+    .menu-bar a {
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: #b6c0c2;
+      font-size: 10px;
+      font-weight: 850;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color .18s, background .18s;
+    }
+    .menu-bar a:hover, .menu-bar a:focus-visible { color: var(--ink); background: rgba(255,255,255,.1); }
+    .menu-bar a:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+    .intro { padding: 48px 0 30px; text-align: center; }
+    .eyebrow { color: var(--lime); font-size: 11px; font-weight: 850; letter-spacing: .22em; text-transform: uppercase; }
+    h1 { margin: 10px 0 8px; font-size: clamp(36px, 7vw, 64px); line-height: .98; letter-spacing: -.065em; }
+    .intro p { margin: 0; color: var(--muted); font-size: 15px; }
+
+    .game-shell {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(155deg, rgba(28, 42, 49, .96), rgba(20, 31, 38, .98));
+      box-shadow: 0 28px 90px rgba(0,0,0,.26);
+    }
+
+    .section-heading { padding: 20px 24px 16px; }
+    .section-heading h2 { margin: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+    .distance { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+    .distance strong { color: var(--ink); font-size: 15px; letter-spacing: 0; }
+    .event-selector {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 24px 14px;
+    }
+    .event-selector-label { margin-right: 4px; color: var(--muted); font-size: 9px; font-weight: 850; letter-spacing: .14em; }
+    .event-button {
+      min-width: 58px;
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 999px;
+      color: #b6c0c2;
+      background: rgba(255,255,255,.045);
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .04em;
+    }
+    .event-button[aria-pressed="true"] { border-color: var(--lime); color: #101820; background: var(--lime); }
+    .event-button:disabled { cursor: default; opacity: .48; }
+    .athlete-editor {
+      margin: 0 24px 14px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 12px;
+      background: rgba(8,15,19,.25);
+    }
+    .athlete-editor-heading { display: flex; align-items: baseline; gap: 9px; margin-bottom: 9px; }
+    .athlete-editor-heading strong { color: var(--lime); font-size: 9px; font-weight: 950; letter-spacing: .14em; }
+    .athlete-editor-heading span { color: var(--muted); font-size: 10px; }
+    .athlete-editor-fields {
+      display: grid;
+      grid-template-columns: minmax(120px, 1fr) minmax(100px, 1fr) minmax(90px, .7fr) auto;
+      align-items: end;
+      gap: 8px;
+    }
+    .athlete-field { display: grid; min-width: 0; gap: 4px; color: var(--muted); font-size: 8px; font-weight: 850; letter-spacing: .1em; }
+    .athlete-field select, .athlete-field input {
+      width: 100%;
+      min-width: 0;
+      height: 34px;
+      padding: 0 9px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 7px;
+      color: var(--ink);
+      background: #18242c;
+      font: inherit;
+      font-size: 11px;
+      letter-spacing: 0;
+    }
+    .athlete-field input[type="color"] { padding: 3px; cursor: pointer; }
+    .athlete-apply {
+      height: 34px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 7px;
+      color: #101820;
+      background: var(--lime);
+      cursor: pointer;
+      font-size: 9px;
+      font-weight: 950;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .athlete-editor-status { margin: 8px 0 0; color: var(--muted); font-size: 9px; }
+
+    .track {
+      position: relative;
+      overflow: hidden;
+      padding: 10px 27px 15px 19px;
+      transform: perspective(1200px) rotateX(8deg) rotateY(-4deg);
+      transform-origin: center center;
+      background:
+        repeating-linear-gradient(105deg, transparent 0 12px, rgba(255,255,255,.035) 13px 14px, transparent 15px 29px),
+        linear-gradient(90deg, #9d453c, #b85b4e 48%, #9f453d);
+    }
+    .track::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      z-index: 1;
+      background: linear-gradient(90deg, rgba(30,18,18,.12), transparent 16%, transparent 84%, rgba(30,18,18,.18));
+    }
+    .stadium-scene {
+      position: relative;
+      height: 128px;
+      margin: -10px -27px 8px -19px;
+      overflow: hidden;
+      border-bottom: 4px solid #47794f;
+      background:
+        radial-gradient(ellipse at 18% 0%, rgba(255,248,207,.8) 0 2px, transparent 3px),
+        radial-gradient(ellipse at 76% 0%, rgba(255,248,207,.8) 0 2px, transparent 3px),
+        linear-gradient(180deg, #344955 0 14%, transparent 14%),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(217,222,210,.62) 9px 10px, transparent 11px 17px),
+        linear-gradient(180deg, #435e68 15%, #273a43 100%);
+      background-size: auto, auto, auto, 17px 37px, auto;
+      background-position: center, center, center, 0 15px, center;
+      box-shadow: inset 0 -12px 14px rgba(0,0,0,.2);
+    }
+    .stadium-scene::before {
+      position: absolute;
+      inset: 18px 0 10px;
+      content: "";
+      background:
+        radial-gradient(circle, rgba(247,220,172,.95) 0 1.6px, transparent 2px),
+        radial-gradient(circle, rgba(255,129,103,.92) 0 1.6px, transparent 2px),
+        radial-gradient(circle, rgba(174,222,204,.9) 0 1.6px, transparent 2px),
+        repeating-linear-gradient(180deg, rgba(220,230,219,.18) 0 1px, transparent 1px 15px),
+        linear-gradient(180deg, rgba(206,216,205,.24), transparent);
+      background-size: 9px 10px, 13px 12px, 17px 11px, auto, auto;
+      background-position: 0 0, 3px 4px, 7px 2px, 0 0, 0 0;
+      opacity: .95;
+      mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+    }
+    .stadium-scene::after {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 8px;
+      content: "";
+      background: repeating-linear-gradient(90deg, #487e51 0 34px, #558b5b 35px 68px);
+    }
+    .stadium-flags {
+      position: absolute;
+      z-index: 2;
+      right: 38px;
+      bottom: 14px;
+      left: 12px;
+      display: flex;
+      justify-content: space-around;
+      gap: 8px;
+    }
+    .stadium-flag {
+      display: flex;
+      min-width: 54px;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 4px 7px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 5px;
+      color: #fff;
+      background: rgba(20,31,38,.78);
+      box-shadow: 0 2px 6px rgba(0,0,0,.24);
+      font-size: 10px;
+    }
+    .stadium-timers {
+      position: absolute;
+      z-index: 3;
+      top: 10px;
+      right: 14px;
+      display: flex;
+      align-items: start;
+      gap: 6px;
+    }
+    .stadium-timer {
+      display: grid;
+      grid-template-columns: auto auto;
+      align-items: baseline;
+      gap: 1px 9px;
+      min-width: 116px;
+      padding: 7px 10px 6px;
+      border: 1px solid rgba(215,250,84,.42);
+      border-radius: 8px;
+      color: var(--ink);
+      background: rgba(8,15,19,.88);
+      box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.08);
+      font-variant-numeric: tabular-nums;
+    }
+    .stadium-timer[hidden] { display: none; }
+    .stadium-timer span { grid-column: 1 / -1; color: var(--lime); font-size: 7px; font-weight: 950; letter-spacing: .16em; }
+    .stadium-timer strong { font-size: 22px; line-height: 1; letter-spacing: -.04em; }
+    .stadium-timer small { color: var(--muted); font-size: 8px; font-weight: 850; letter-spacing: .1em; }
+    .stadium-timer.is-record { border-color: rgba(255,216,106,.5); }
+    .stadium-timer.is-record span { color: #ffd86a; }
+    .stadium-flag b { font-size: 8px; letter-spacing: .08em; }
+    .oval-stadium {
+      display: none;
+    }
+    .oval-stadium-flags {
+      display: none;
+    }
+    .oval-infield {
+      display: none;
+    }
+    .finish-label {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      right: 93px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      color: rgba(255,255,255,.82);
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .13em;
+      writing-mode: vertical-rl;
+    }
+    .finish-label::before {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 7px;
+      height: 100%;
+      content: "";
+      background: repeating-conic-gradient(#fff 0 25%, #222 0 50%) 0 / 7px 7px;
+      opacity: .9;
+    }
+    .countdown-overlay {
+      position: absolute;
+      z-index: 8;
+      inset: 0;
+      display: grid;
+      visibility: hidden;
+      place-items: center;
+      color: #fff;
+      background: rgba(15, 22, 24, .38);
+      font-size: clamp(100px, 24vw, 220px);
+      font-weight: 1000;
+      line-height: 1;
+      letter-spacing: -.08em;
+      opacity: 0;
+      pointer-events: none;
+      text-shadow: 0 8px 0 rgba(0,0,0,.2), 0 12px 40px rgba(0,0,0,.55);
+      transition: opacity .12s ease, visibility .12s ease;
+      backdrop-filter: blur(2px);
+    }
+    .countdown-overlay.is-visible { visibility: visible; opacity: 1; }
+    .countdown-overlay.is-go {
+      color: var(--lime);
+      font-size: clamp(72px, 16vw, 150px);
+      letter-spacing: -.04em;
+    }
+    .lane {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      height: 68px;
+      align-items: center;
+      border-bottom: 1.5px solid rgba(255,255,255,.82);
+      box-shadow: 0 1px 0 rgba(59,25,24,.22);
+    }
+    .lane::after {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 30px;
+      border-left: 1px solid rgba(255,255,255,.25);
+      content: "";
+    }
+    .lane-number {
+      position: relative;
+      z-index: 3;
+      width: 22px;
+      flex: 0 0 22px;
+      color: rgba(255,255,255,.8);
+      font-size: 11px;
+      font-weight: 900;
+      text-shadow: 0 1px 2px rgba(0,0,0,.3);
+    }
+    .starting-block {
+      position: absolute;
+      z-index: 3;
+      top: calc(50% + 14px);
+      left: 38px;
+      width: 35px;
+      height: 5px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #819096, #29373c 58%);
+      box-shadow: 0 2px 2px rgba(25,15,15,.45);
+      transition: opacity .3s ease;
+    }
+    .starting-block::before, .starting-block::after {
+      position: absolute;
+      top: -7px;
+      width: 12px;
+      height: 9px;
+      border: 1px solid rgba(221,231,230,.65);
+      border-radius: 2px 3px 1px 1px;
+      content: "";
+      background: linear-gradient(145deg, #77868a, #344348 72%);
+      transform: skew(-18deg) rotate(-12deg);
+    }
+    .starting-block::before { left: 5px; }
+    .starting-block::after { left: 21px; }
+    .runner-position {
+      position: absolute;
+      z-index: 4;
+      left: 28px;
+      display: flex;
+      height: 52px;
+      align-items: center;
+      transition: left 70ms linear;
+    }
+    .runner {
+      width: 52px;
+      height: 52px;
+      overflow: visible;
+      filter: drop-shadow(0 5px 3px rgba(35,20,20,.48));
+    }
+    .runner .shirt { fill: #dce5e2; }
+    .runner .skin { fill: #e8ad7b; }
+    .runner .shorts { fill: #263d4a; }
+    .runner .hair, .runner .shoe { fill: #202a30; }
+    .runner .shirt { stroke: rgba(255,255,255,.58); stroke-width: .7px; }
+    .runner .shorts { stroke: rgba(20,35,42,.65); stroke-width: .7px; }
+    .runner .skin-stroke {
+      fill: none;
+      stroke: #e8ad7b;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 4.2px;
+    }
+    .runner .shoe-stroke {
+      fill: none;
+      stroke: #202a30;
+      stroke-linecap: round;
+      stroke-width: 2.5px;
+    }
+    .runner .arm-front { transform-origin: 32px 16px; }
+    .runner .arm-back { transform-origin: 22px 18px; }
+    .runner .leg-front { transform-origin: 29px 28px; }
+    .runner .leg-back { transform-origin: 25px 28px; }
+    .runner-position::before {
+      position: absolute;
+      z-index: 5;
+      top: 14px;
+      left: 28px;
+      display: grid;
+      width: 9px;
+      height: 8px;
+      place-items: center;
+      border-radius: 1px;
+      color: #233039;
+      background: #f5f1df;
+      content: attr(data-bib);
+      font-size: 5px;
+      font-weight: 1000;
+      line-height: 1;
+    }
+    .lane[data-lane="1"] .skin { fill: #9c6245; }
+    .lane[data-lane="1"] .skin-stroke { stroke: #9c6245; }
+    .lane[data-lane="2"] .skin { fill: #573421; }
+    .lane[data-lane="2"] .skin-stroke { stroke: #573421; }
+    .lane[data-lane="3"] .skin { fill: #bb805b; }
+    .lane[data-lane="3"] .skin-stroke { stroke: #bb805b; }
+    .lane[data-lane="4"] .skin { fill: #d49b72; }
+    .lane[data-lane="4"] .skin-stroke { stroke: #d49b72; }
+    .track.is-racing .runner {
+      animation: runner-drive var(--stride-duration, .28s) ease-in-out infinite alternate;
+      transform-origin: 50% 55%;
+    }
+    .track.is-racing .runner .arm-front { animation: sprint-arm-front var(--stride-duration, .28s) ease-in-out infinite alternate; }
+    .track.is-racing .runner .arm-back { animation: sprint-arm-back var(--stride-duration, .28s) ease-in-out infinite alternate; }
+    .track.is-racing .runner .leg-front { animation: sprint-leg-front var(--stride-duration, .28s) ease-in-out infinite alternate; }
+    .track.is-racing .runner .leg-back { animation: sprint-leg-back var(--stride-duration, .28s) ease-in-out infinite alternate; }
+    .track.is-racing:not(.is-oval) .runner { width: 58px; height: 58px; }
+    .track.is-racing:not(.is-oval) .stadium-scene::before { animation: crowd-pan .36s linear infinite; }
+    .ceremony-athlete .runner {
+      width: 64px;
+      height: 64px;
+      animation: victory-dance .55s ease-in-out infinite;
+      transform-origin: 50% 90%;
+    }
+    .ceremony-athlete[data-lane="1"] .skin { fill: #9c6245; }
+    .ceremony-athlete[data-lane="1"] .skin-stroke { stroke: #9c6245; }
+    .ceremony-athlete[data-lane="1"] .shirt { fill: #f3c14a; }
+    .ceremony-athlete[data-lane="2"] .skin { fill: #573421; }
+    .ceremony-athlete[data-lane="2"] .skin-stroke { stroke: #573421; }
+    .ceremony-athlete[data-lane="2"] .shirt { fill: #8ed3c4; }
+    .ceremony-athlete[data-lane="3"] .skin { fill: #bb805b; }
+    .ceremony-athlete[data-lane="3"] .skin-stroke { stroke: #bb805b; }
+    .ceremony-athlete[data-lane="3"] .shirt { fill: var(--lime); }
+    .ceremony-athlete[data-lane="4"] .skin { fill: #d49b72; }
+    .ceremony-athlete[data-lane="4"] .skin-stroke { stroke: #d49b72; }
+    .ceremony-athlete[data-lane="4"] .shirt { fill: #b7a3ff; }
+    @keyframes runner-drive { to { transform: translateY(-1.5px) rotate(-2deg); } }
+    @keyframes sprint-arm-front { to { transform: rotate(-30deg); } }
+    @keyframes sprint-arm-back { to { transform: rotate(30deg); } }
+    @keyframes sprint-leg-front { to { transform: rotate(24deg); } }
+    @keyframes sprint-leg-back { to { transform: rotate(-24deg); } }
+    @keyframes crowd-pan {
+      to { background-position: -9px 0, -13px 4px, -17px 2px, -17px 0, 0 0; }
+    }
+    @keyframes victory-dance {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      25% { transform: translateY(-5px) rotate(-8deg); }
+      75% { transform: translateY(-5px) rotate(8deg); }
+    }
+    .lane[data-lane="1"] .shirt { fill: #f3c14a; }
+    .lane[data-lane="2"] .shirt { fill: #8ed3c4; }
+    .lane[data-lane="3"] .shirt { fill: var(--lime); }
+    .lane[data-lane="4"] .shirt { fill: #b7a3ff; }
+    .lane.is-player .shirt { fill: var(--player-kit-color, var(--lime)); }
+    .ceremony-athlete.is-player .shirt { fill: var(--player-kit-color, var(--lime)); }
+    .lane.is-player { background: rgba(215,250,84,.10); }
+    .lane.is-player .lane-number { color: var(--lime); }
+    .lane.is-player .runner-position::after {
+      position: absolute;
+      right: 29px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--lime);
+      content: "";
+      box-shadow: 0 0 10px var(--lime);
+    }
+    .lane-name {
+      position: absolute;
+      z-index: 3;
+      right: 12px;
+      bottom: 5px;
+      color: rgba(255,255,255,.75);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      text-shadow: 0 1px 2px rgba(0,0,0,.45);
+    }
+    .lane-name .country-flag { margin-right: 3px; font-size: 13px; vertical-align: -1px; }
+    .track.is-oval {
+      height: 480px;
+      padding: 0;
+      transform: perspective(1500px) rotateX(24deg) rotateY(-4deg);
+      transform-origin: center center;
+      background: #364a53;
+    }
+    .track.is-racing:not(.is-oval) {
+      transform: perspective(1500px) rotateX(2deg) rotateY(-1deg);
+    }
+    .track.is-oval::before {
+      background: radial-gradient(ellipse at center, transparent 20%, rgba(12,21,24,.08) 80%, rgba(12,21,24,.35));
+    }
+    .track.is-oval .oval-stadium {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .track.is-oval .stadium-scene,
+    .track.is-oval .finish-label { display: none; }
+    .track.is-oval .oval-stadium-flags {
+      position: absolute;
+      z-index: 2;
+      top: 9px;
+      left: 50%;
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      width: max-content;
+      max-width: 90%;
+      transform: translateX(-50%);
+    }
+    .track.is-oval .stadium-flag { min-width: 0; gap: 3px; padding: 3px 5px; }
+    .track.is-oval .stadium-timers { top: auto; right: 24px; bottom: 18px; }
+    .middle-distance-finish { display: none; }
+    .track.is-1500 .middle-distance-finish { display: inline; }
+    .track.is-oval .oval-infield {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: 50%;
+      display: grid;
+      gap: 5px;
+      justify-items: center;
+      color: rgba(255,255,255,.92);
+      text-align: center;
+      text-shadow: 0 1px 3px rgba(0,0,0,.4);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .oval-infield strong { font-size: clamp(12px, 2vw, 18px); letter-spacing: .13em; }
+    .oval-infield span { color: rgba(255,255,255,.72); font-size: 9px; font-weight: 850; letter-spacing: .14em; }
+    .oval-infield .oval-lap-label { color: var(--lime); font-size: 10px; font-weight: 950; }
+    .oval-roster {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 5px 12px;
+      margin-top: 5px;
+      color: rgba(255,255,255,.86);
+      font-size: 9px;
+      font-weight: 850;
+      letter-spacing: .05em;
+    }
+    .oval-roster .you { color: var(--lime); }
+    .track.is-oval .lane {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    .track.is-oval .lane::after,
+    .track.is-oval .lane-number,
+    .track.is-oval .lane-name { display: none; }
+    .track.is-oval .starting-block {
+      top: 0;
+      left: 0;
+      z-index: 4;
+      width: 34px;
+      pointer-events: none;
+    }
+    .track.is-oval .runner-position {
+      top: 0;
+      left: 0;
+      z-index: 5;
+      width: 52px;
+      height: 52px;
+      transition: none;
+      pointer-events: none;
+    }
+    .track.is-oval .runner { width: 44px; height: 44px; }
+    .race-footer { min-height: 98px; padding: 17px 24px; gap: 16px; }
+    .race-readout { display: flex; align-items: baseline; gap: 12px; }
+    .race-readout strong { font-size: 34px; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .race-readout span { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .race-status { color: var(--muted); font-size: 12px; text-align: right; }
+    .race-status b { display: block; margin-bottom: 4px; color: var(--ink); font-size: 13px; }
+
+    .ceremony {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 160px;
+      align-items: center;
+      gap: 20px;
+      margin: 0 24px 18px;
+      padding: 18px 22px;
+      border: 1px solid rgba(215,250,84,.28);
+      border-radius: 15px;
+      background:
+        radial-gradient(ellipse at 75% 0, rgba(215,250,84,.14), transparent 55%),
+        linear-gradient(130deg, rgba(31,48,53,.95), rgba(13,23,29,.92));
+      box-shadow: inset 0 1px rgba(255,255,255,.06);
+    }
+    .ceremony[hidden] { display: none; }
+    .ceremony-copy { display: grid; gap: 7px; }
+    .ceremony-kicker { color: var(--lime); font-size: 10px; font-weight: 900; letter-spacing: .17em; text-transform: uppercase; }
+    .ceremony-copy h3 { margin: 0; font-size: clamp(20px, 3vw, 28px); letter-spacing: -.04em; }
+    .ceremony-copy p { margin: 0; color: var(--muted); font-size: 13px; font-weight: 750; }
+    .ceremony-copy .ceremony-personal-best { color: var(--lime); font-size: 13px; font-weight: 950; }
+    .ceremony-copy .ceremony-world-record { color: #ffd86a; font-size: 12px; }
+    .ceremony-stage {
+      position: relative;
+      display: grid;
+      height: 150px;
+      align-items: end;
+      justify-items: center;
+      overflow: hidden;
+      border-radius: 12px;
+      background: radial-gradient(ellipse at 50% 12%, rgba(245,239,197,.2), transparent 62%), rgba(4,11,15,.3);
+    }
+    .ceremony-stage::after {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      content: "";
+      background: var(--lime);
+      opacity: .8;
+    }
+    .ceremony-trophy { position: absolute; z-index: 1; top: 9px; right: 19px; font-size: 25px; filter: drop-shadow(0 2px 6px rgba(215,250,84,.35)); }
+    .ceremony-podium {
+      z-index: 1;
+      display: grid;
+      width: 106px;
+      height: 39px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.18);
+      border-bottom: 0;
+      border-radius: 10px 10px 0 0;
+      color: #101820;
+      background: linear-gradient(145deg, #e6f98d, #a5c83c);
+      font-size: 20px;
+      font-weight: 1000;
+    }
+    .ceremony-athlete {
+      position: absolute;
+      z-index: 2;
+      bottom: 23px;
+      display: grid;
+      width: 70px;
+      height: 80px;
+      place-items: center;
+    }
+    .ceremony-athlete .runner { filter: drop-shadow(0 4px 4px rgba(0,0,0,.4)); }
+    .ceremony-medal {
+      position: absolute;
+      z-index: 4;
+      top: 17px;
+      left: calc(50% - 7px);
+      width: 30px;
+      height: 44px;
+      overflow: visible;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,.5));
+    }
+    .ceremony-song { display: grid; width: min(360px, 100%); gap: 7px; }
+    .ceremony-song-label { color: var(--lime); font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    .ceremony-song small { color: var(--muted); font-size: 11px; }
+    .ceremony-song a { color: var(--ink); font-size: 11px; font-weight: 800; }
+    .race-announcer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 24px;
+      border-top: 1px solid rgba(255,255,255,.07);
+      background: rgba(8,15,19,.32);
+    }
+    .race-announcer[hidden] { display: none; }
+    .announcer-live {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      place-items: center;
+      border-radius: 50%;
+      color: #101820;
+      background: var(--lime);
+      font-size: 9px;
+      font-weight: 1000;
+      letter-spacing: -.04em;
+    }
+    .announcer-copy { display: grid; gap: 3px; }
+    .announcer-copy span { color: var(--muted); font-size: 8px; font-weight: 900; letter-spacing: .17em; }
+    .announcer-copy p { margin: 0; color: var(--ink); font-size: 12px; font-weight: 750; }
+    .game-shell.is-ceremony .section-heading,
+    .game-shell.is-ceremony .event-selector,
+    .game-shell.is-ceremony .athlete-editor,
+    .game-shell.is-ceremony #track,
+    .game-shell.is-ceremony .race-announcer,
+    .game-shell.is-ceremony .race-footer,
+    .game-shell.is-ceremony .winner-song,
+    .game-shell.is-ceremony .control-copy,
+    .game-shell.is-ceremony .step-buttons { display: none; }
+    .game-shell.is-ceremony .ceremony {
+      min-height: 430px;
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 20px;
+      margin: 0;
+      padding: 42px 24px 24px;
+      border: 0;
+      border-radius: 0;
+      background:
+        radial-gradient(ellipse at 50% 0, rgba(215,250,84,.18), transparent 58%),
+        linear-gradient(180deg, #1d2e35, #101a20);
+      box-shadow: none;
+      text-align: center;
+      animation: ceremony-reveal .55s ease-out both;
+    }
+    .game-shell.is-ceremony .ceremony-copy { justify-items: center; }
+    .game-shell.is-ceremony .ceremony-copy h3 { font-size: clamp(32px, 7vw, 54px); }
+    .game-shell.is-ceremony .ceremony-copy p { font-size: 15px; }
+    .game-shell.is-ceremony .ceremony-stage {
+      width: min(360px, 100%);
+      height: 235px;
+      background: radial-gradient(ellipse at 50% 5%, rgba(245,239,197,.3), transparent 66%), rgba(4,11,15,.38);
+    }
+    .game-shell.is-ceremony .ceremony-podium { width: 142px; height: 50px; font-size: 24px; }
+    .game-shell.is-ceremony .ceremony-athlete { bottom: 31px; width: 96px; height: 112px; }
+    .game-shell.is-ceremony .ceremony-athlete .runner { width: 82px; height: 82px; }
+    .game-shell.is-ceremony .ceremony-medal { top: 18px; left: calc(50% - 7px); }
+    .game-shell.is-ceremony .ceremony-trophy { top: 16px; right: 24px; font-size: 32px; }
+    .game-shell.is-ceremony .controls {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      padding: 0 24px 28px;
+      border-top: 0;
+      background: #101a20;
+    }
+    .game-shell.is-ceremony .actions { justify-content: center; }
+    .game-shell.is-ceremony .start-button { min-width: 190px; }
+    @keyframes ceremony-reveal {
+      from { opacity: 0; transform: translateY(14px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .winner-song {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(260px, 1fr);
+      align-items: center;
+      gap: 18px;
+      margin: 0 24px 18px;
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 14px;
+      background: rgba(8,15,19,.35);
+    }
+    .winner-song[hidden] { display: none; }
+    .winner-song-copy { display: grid; gap: 5px; }
+    .winner-song-copy span { color: var(--lime); font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    .winner-song-copy strong { font-size: 20px; letter-spacing: -.03em; }
+    .winner-song-copy small { color: var(--muted); font-size: 12px; }
+    .winner-song-copy a { width: fit-content; margin-top: 5px; color: var(--ink); font-size: 11px; font-weight: 800; }
+    .winner-song iframe, .spotify-embed { display: block; width: 100%; height: 152px; border: 0; border-radius: 12px; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 24px;
+      border-top: 1px solid var(--line);
+      background: rgba(9,17,22,.22);
+    }
+    .control-copy { display: flex; align-items: center; gap: 15px; }
+    .key-pair { display: flex; gap: 6px; flex-shrink: 0; }
+    kbd {
+      display: grid;
+      min-width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.22);
+      border-bottom-width: 3px;
+      border-radius: 8px;
+      color: var(--ink);
+      background: rgba(255,255,255,.06);
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .control-copy p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .control-copy strong { color: var(--ink); }
+    .actions { display: flex; align-items: center; gap: 9px; }
+    .step-buttons { display: flex; gap: 6px; }
+    .step-button, .start-button {
+      height: 44px;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .step-button {
+      width: 48px;
+      color: var(--ink);
+      background: rgba(255,255,255,.09);
+      font-weight: 950;
+      font-size: 17px;
+    }
+    .step-button:active { background: rgba(215,250,84,.25); transform: translateY(1px); }
+    .start-button {
+      min-width: 132px;
+      padding: 0 20px;
+      color: #101820;
+      background: var(--lime);
+      font-size: 11px;
+      font-weight: 950;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      transition: filter .2s, transform .2s;
+    }
+    .start-button:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .start-button:disabled { cursor: default; opacity: .6; transform: none; }
+
+    .bottom-note {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 17px;
+      color: #74828a;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .bottom-note span + span::before { margin-right: 8px; color: #45555e; content: "·"; }
+
+    .toast {
+      position: fixed;
+      z-index: 5;
+      top: 24px;
+      left: 50%;
+      padding: 11px 16px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 999px;
+      color: var(--ink);
+      background: #18242c;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -8px);
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 680px) {
+      .page { width: min(100% - 24px, 540px); padding-top: 17px; }
+      .topbar { flex-wrap: wrap; }
+      .top-meta { order: 2; }
+      .menu-bar { order: 3; flex: 1 0 100%; justify-content: space-between; overflow-x: auto; }
+      .menu-bar a { padding: 8px 10px; }
+      .intro { padding: 38px 0 24px; }
+      .intro p { font-size: 13px; }
+      .section-heading { padding: 17px 16px 13px; }
+      .event-selector { padding: 0 16px 13px; }
+      .event-selector { flex-wrap: wrap; }
+      .event-button { min-width: 52px; }
+      .athlete-editor { margin: 0 16px 13px; padding: 11px; }
+      .athlete-editor-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .athlete-apply { width: 100%; }
+      .track { padding-right: 22px; padding-left: 12px; transform: perspective(900px) rotateX(5deg) rotateY(-2deg); }
+      .track.is-oval { height: clamp(240px, 60vw, 360px); padding: 0; transform: perspective(900px) rotateX(22deg) rotateY(-3deg); }
+      .stadium-scene { margin-right: -22px; margin-left: -12px; }
+      .race-announcer { padding: 10px 16px; }
+      .announcer-copy p { font-size: 11px; }
+      .lane { height: 60px; }
+      .runner-position { height: 46px; }
+      .runner { width: 46px; height: 46px; }
+      .starting-block { top: calc(50% + 12px); left: 36px; }
+      .race-footer { min-height: 82px; padding: 14px 16px; }
+      .ceremony { grid-template-columns: minmax(0, 1fr) 125px; gap: 12px; margin: 0 16px 16px; padding: 14px; }
+      .ceremony-stage { height: 138px; }
+      .winner-song { grid-template-columns: 1fr; gap: 12px; margin: 0 16px 16px; }
+      .race-readout strong { font-size: 29px; }
+      .controls { grid-template-columns: 1fr; gap: 15px; padding: 16px; }
+      .actions { justify-content: space-between; }
+      .step-buttons { flex: 1; }
+      .step-button { width: 50%; }
+      .start-button { min-width: 130px; }
+    }
+    @media (max-width: 390px) {
+      .top-meta { font-size: 9px; }
+      .control-copy { gap: 10px; }
+      .control-copy p { font-size: 11px; }
+      .race-status { font-size: 10px; }
+      .race-readout { gap: 7px; }
+      .race-readout span { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">D</div><div class="brand-name">DASHLINE</div></div>
+      <nav class="menu-bar" aria-label="Game menu">
+        <a href="#game-shell">Race</a>
+        <a href="#event-selector">Events</a>
+        <a href="#athlete-editor">Athlete</a>
+        <a href="#stadium-timers">Records</a>
+        <a href="#controls">How to play</a>
+      </nav>
+      <div class="top-meta"><span class="live-dot" aria-hidden="true"></span> Track meet <span>·</span> Event 01</div>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow">The 100 metre final</div>
+      <h1 id="page-title">Own the straight.</h1>
+      <p>Four sprinters. One finish line. Make every stride count.</p>
+    </section>
+
+    <section class="game-shell" id="game-shell" aria-label="100 metre sprint game">
+      <div class="section-heading">
+        <h2 id="event-title">Final · 100m sprint</h2>
+        <div class="distance"><strong id="distance">0</strong><span> / <span id="distance-total">100</span> M</span></div>
+      </div>
+      <div class="event-selector" id="event-selector" role="group" aria-label="Choose sprint event">
+        <span class="event-selector-label">EVENT</span>
+        <button class="event-button" type="button" data-distance="100" aria-pressed="true">100m</button>
+        <button class="event-button" type="button" data-distance="200" aria-pressed="false">200m</button>
+        <button class="event-button" type="button" data-distance="400" aria-pressed="false">400m</button>
+        <button class="event-button" type="button" data-distance="800" aria-pressed="false">800m</button>
+        <button class="event-button" type="button" data-distance="1500" aria-pressed="false">1500m</button>
+      </div>
+      <section class="athlete-editor" id="athlete-editor" aria-labelledby="athlete-editor-title">
+        <div class="athlete-editor-heading">
+          <strong id="athlete-editor-title">YOUR SPRINTER</strong>
+          <span>Choose your country, name, and kit color</span>
+        </div>
+        <div class="athlete-editor-fields">
+          <label class="athlete-field" for="athlete-country">COUNTRY
+            <select id="athlete-country">
+              <option value="GBR" data-flag="🇬🇧" data-country-name="Great Britain" selected>🇬🇧 Great Britain</option>
+              <option value="USA" data-flag="🇺🇸" data-country-name="United States">🇺🇸 United States</option>
+              <option value="JAM" data-flag="🇯🇲" data-country-name="Jamaica">🇯🇲 Jamaica</option>
+              <option value="CAN" data-flag="🇨🇦" data-country-name="Canada">🇨🇦 Canada</option>
+              <option value="AUS" data-flag="🇦🇺" data-country-name="Australia">🇦🇺 Australia</option>
+              <option value="BRA" data-flag="🇧🇷" data-country-name="Brazil">🇧🇷 Brazil</option>
+              <option value="FRA" data-flag="🇫🇷" data-country-name="France">🇫🇷 France</option>
+              <option value="GER" data-flag="🇩🇪" data-country-name="Germany">🇩🇪 Germany</option>
+              <option value="ITA" data-flag="🇮🇹" data-country-name="Italy">🇮🇹 Italy</option>
+              <option value="JPN" data-flag="🇯🇵" data-country-name="Japan">🇯🇵 Japan</option>
+              <option value="KEN" data-flag="🇰🇪" data-country-name="Kenya">🇰🇪 Kenya</option>
+              <option value="NZL" data-flag="🇳🇿" data-country-name="New Zealand">🇳🇿 New Zealand</option>
+            </select>
+          </label>
+          <label class="athlete-field" for="athlete-name">PLAYER NAME
+            <input id="athlete-name" type="text" value="YOU" maxlength="16" autocomplete="off">
+          </label>
+          <label class="athlete-field" for="athlete-color">KIT COLOR
+            <input id="athlete-color" type="color" value="#d7fa54">
+          </label>
+          <button class="athlete-apply" id="apply-athlete" type="button">Apply</button>
+        </div>
+        <p class="athlete-editor-status" id="athlete-editor-status" aria-live="polite">Your selection appears in lane 3.</p>
+      </section>
+
+      <div class="track" id="track" aria-label="Race track">
+        <div class="countdown-overlay" id="countdown-overlay" aria-live="assertive" aria-atomic="true"></div>
+        <div class="stadium-scene" aria-label="Crowd waving national flags">
+          <div class="stadium-flags">
+            <span class="stadium-flag" title="United States"><span aria-hidden="true">🇺🇸</span><b>USA</b></span>
+            <span class="stadium-flag" title="Jamaica"><span aria-hidden="true">🇯🇲</span><b>JAM</b></span>
+            <span class="stadium-flag" title="Great Britain"><span aria-hidden="true">🇬🇧</span><b>GBR</b></span>
+            <span class="stadium-flag" title="Canada"><span aria-hidden="true">🇨🇦</span><b>CAN</b></span>
+          </div>
+        </div>
+        <div class="stadium-timers" id="stadium-timers" aria-label="Stadium race clocks">
+          <div class="stadium-timer" role="timer" aria-label="Stadium race timer" aria-live="off">
+            <span>RACE CLOCK</span>
+            <strong id="stadium-timer-value">0.00</strong>
+            <small>SEC</small>
+          </div>
+          <div class="stadium-timer is-record" id="world-record-timer" role="timer" aria-label="100 metre world record" aria-live="off">
+            <span>100M WR</span>
+            <strong>9.58</strong>
+            <small>SEC</small>
+          </div>
+        </div>
+        <div class="finish-label">FINISH</div>
+        <svg class="oval-stadium" viewBox="0 0 1000 520" preserveAspectRatio="none" role="img" aria-label="Full oval track surrounded by stadium stands">
+          <defs>
+            <pattern id="oval-crowd" width="12" height="10" patternUnits="userSpaceOnUse">
+              <rect width="12" height="10" fill="#40545e"/>
+              <circle cx="2" cy="3" r="1.5" fill="#f1d29a"/>
+              <circle cx="7" cy="6" r="1.5" fill="#d87966"/>
+              <circle cx="10" cy="2" r="1.4" fill="#c6dda1"/>
+            </pattern>
+            <pattern id="finish-checks" width="8" height="8" patternUnits="userSpaceOnUse">
+              <rect width="8" height="8" fill="#fff"/>
+              <path d="M0 0h4v4H0zM4 4h4v4H4z" fill="#1b252a"/>
+            </pattern>
+          </defs>
+          <ellipse cx="500" cy="260" rx="496" ry="254" fill="#293b44"/>
+          <ellipse cx="500" cy="260" rx="480" ry="238" fill="url(#oval-crowd)"/>
+          <ellipse cx="500" cy="260" rx="460" ry="212" fill="#a94e43"/>
+          <ellipse cx="500" cy="260" rx="442.5" ry="194.5" fill="none" stroke="#b65a4e" stroke-width="35"/>
+          <ellipse cx="500" cy="260" rx="407.5" ry="159.5" fill="none" stroke="#963f38" stroke-width="35"/>
+          <ellipse cx="500" cy="260" rx="372.5" ry="124.5" fill="none" stroke="#b65a4e" stroke-width="35"/>
+          <ellipse cx="500" cy="260" rx="337.5" ry="89.5" fill="none" stroke="#963f38" stroke-width="35"/>
+          <ellipse cx="500" cy="260" rx="320" ry="72" fill="#47794f"/>
+          <g fill="none" stroke="rgba(255,255,255,.82)" stroke-width="2">
+            <ellipse cx="500" cy="260" rx="460" ry="212"/>
+            <ellipse cx="500" cy="260" rx="425" ry="177"/>
+            <ellipse cx="500" cy="260" rx="390" ry="142"/>
+            <ellipse cx="500" cy="260" rx="355" ry="107"/>
+            <ellipse cx="500" cy="260" rx="320" ry="72"/>
+            <path d="M500 48v140M500 332v140"/>
+          </g>
+          <g fill="#fff" font-family="system-ui, sans-serif" font-size="12" font-weight="800" letter-spacing="2" text-anchor="middle">
+            <text x="500" y="35">START · 400M FINISH</text>
+            <text x="500" y="503">200M FINISH</text>
+          </g>
+          <g class="middle-distance-finish">
+            <rect x="816" y="244" width="144" height="32" fill="url(#finish-checks)" stroke="#fff" stroke-width="2"/>
+            <text x="888" y="234" fill="#fff" font-family="system-ui, sans-serif" font-size="12" font-weight="900" letter-spacing="2" text-anchor="middle">1500M FINISH</text>
+          </g>
+        </svg>
+        <div class="oval-stadium-flags" aria-label="Competing countries">
+          <span class="stadium-flag" title="United States"><span aria-hidden="true">🇺🇸</span><b>USA</b></span>
+          <span class="stadium-flag" title="Jamaica"><span aria-hidden="true">🇯🇲</span><b>JAM</b></span>
+          <span class="stadium-flag" title="Great Britain"><span aria-hidden="true">🇬🇧</span><b>GBR</b></span>
+          <span class="stadium-flag" title="Canada"><span aria-hidden="true">🇨🇦</span><b>CAN</b></span>
+        </div>
+        <div class="oval-infield" aria-hidden="true">
+          <strong id="oval-event-label">200M FINAL</strong>
+          <span class="oval-lap-label" id="oval-lap-label" hidden></span>
+          <div class="oval-roster">
+            <span>1 · 🇺🇸 USA</span>
+            <span>2 · 🇯🇲 JAM</span>
+            <span class="you" id="player-roster-label">3 · 🇬🇧 GBR · YOU</span>
+            <span>4 · 🇨🇦 CAN</span>
+          </div>
+        </div>
+        <div class="lane" data-lane="1">
+          <span class="lane-number">1</span>
+          <div class="starting-block" aria-hidden="true"></div>
+          <div class="runner-position"><svg class="runner" viewBox="0 0 48 48" aria-hidden="true"><circle class="skin" cx="34" cy="8" r="4.3"/><path class="hair" d="M30 7c1-5 9-6 10 0l-2 2-2-2-4 3z"/><g class="arm arm-back"><path class="skin-stroke" d="M29 15l-7 4-5-2"/><circle class="skin" cx="17" cy="17" r="1.7"/></g><path class="shirt" d="M27 13l6 1 3 8-7 3-7-3 3-8z"/><path class="shorts" d="M22 22l8 1 2 5-6 2-7-2z"/><g class="leg leg-back"><path class="skin-stroke" d="M25 28l-6 4-5 5"/><path class="shoe-stroke" d="M14 37l-4 1"/></g><g class="leg leg-front"><path class="skin-stroke" d="M29 28l4 4 5 3"/><path class="shoe-stroke" d="M38 35l4 1"/></g><g class="arm arm-front"><path class="skin-stroke" d="M32 15l5 3 4-2"/><circle class="skin" cx="41" cy="16" r="1.7"/></g></svg></div>
+          <span class="lane-name"><span class="country-flag" role="img" aria-label="United States flag">🇺🇸</span>USA · M. Reyes</span>
+        </div>
+        <div class="lane" data-lane="2">
+          <span class="lane-number">2</span>
+          <div class="starting-block" aria-hidden="true"></div>
+          <div class="runner-position"><svg class="runner" viewBox="0 0 48 48" aria-hidden="true"><circle class="skin" cx="34" cy="8" r="4.3"/><path class="hair" d="M30 7c1-5 9-6 10 0l-2 2-2-2-4 3z"/><g class="arm arm-back"><path class="skin-stroke" d="M29 15l-7 4-5-2"/><circle class="skin" cx="17" cy="17" r="1.7"/></g><path class="shirt" d="M27 13l6 1 3 8-7 3-7-3 3-8z"/><path class="shorts" d="M22 22l8 1 2 5-6 2-7-2z"/><g class="leg leg-back"><path class="skin-stroke" d="M25 28l-6 4-5 5"/><path class="shoe-stroke" d="M14 37l-4 1"/></g><g class="leg leg-front"><path class="skin-stroke" d="M29 28l4 4 5 3"/><path class="shoe-stroke" d="M38 35l4 1"/></g><g class="arm arm-front"><path class="skin-stroke" d="M32 15l5 3 4-2"/><circle class="skin" cx="41" cy="16" r="1.7"/></g></svg></div>
+          <span class="lane-name"><span class="country-flag" role="img" aria-label="Jamaica flag">🇯🇲</span>JAM · J. Blake</span>
+        </div>
+        <div class="lane is-player" data-lane="3">
+          <span class="lane-number">3</span>
+          <div class="starting-block" aria-hidden="true"></div>
+          <div class="runner-position" id="player-runner"><svg class="runner" viewBox="0 0 48 48" aria-hidden="true"><circle class="skin" cx="34" cy="8" r="4.3"/><path class="hair" d="M30 7c1-5 9-6 10 0l-2 2-2-2-4 3z"/><g class="arm arm-back"><path class="skin-stroke" d="M29 15l-7 4-5-2"/><circle class="skin" cx="17" cy="17" r="1.7"/></g><path class="shirt" d="M27 13l6 1 3 8-7 3-7-3 3-8z"/><path class="shorts" d="M22 22l8 1 2 5-6 2-7-2z"/><g class="leg leg-back"><path class="skin-stroke" d="M25 28l-6 4-5 5"/><path class="shoe-stroke" d="M14 37l-4 1"/></g><g class="leg leg-front"><path class="skin-stroke" d="M29 28l4 4 5 3"/><path class="shoe-stroke" d="M38 35l4 1"/></g><g class="arm arm-front"><path class="skin-stroke" d="M32 15l5 3 4-2"/><circle class="skin" cx="41" cy="16" r="1.7"/></g></svg></div>
+          <span class="lane-name"><span class="country-flag" id="player-country-flag" role="img" aria-label="Great Britain flag">🇬🇧</span><span id="player-lane-label">GBR · YOU</span></span>
+        </div>
+        <div class="lane" data-lane="4">
+          <span class="lane-number">4</span>
+          <div class="starting-block" aria-hidden="true"></div>
+          <div class="runner-position"><svg class="runner" viewBox="0 0 48 48" aria-hidden="true"><circle class="skin" cx="34" cy="8" r="4.3"/><path class="hair" d="M30 7c1-5 9-6 10 0l-2 2-2-2-4 3z"/><g class="arm arm-back"><path class="skin-stroke" d="M29 15l-7 4-5-2"/><circle class="skin" cx="17" cy="17" r="1.7"/></g><path class="shirt" d="M27 13l6 1 3 8-7 3-7-3 3-8z"/><path class="shorts" d="M22 22l8 1 2 5-6 2-7-2z"/><g class="leg leg-back"><path class="skin-stroke" d="M25 28l-6 4-5 5"/><path class="shoe-stroke" d="M14 37l-4 1"/></g><g class="leg leg-front"><path class="skin-stroke" d="M29 28l4 4 5 3"/><path class="shoe-stroke" d="M38 35l4 1"/></g><g class="arm arm-front"><path class="skin-stroke" d="M32 15l5 3 4-2"/><circle class="skin" cx="41" cy="16" r="1.7"/></g></svg></div>
+          <span class="lane-name"><span class="country-flag" role="img" aria-label="Canada flag">🇨🇦</span>CAN · A. Okafor</span>
+        </div>
+      </div>
+
+      <div class="race-announcer" id="race-announcer" aria-live="polite" hidden>
+        <span class="announcer-live" aria-hidden="true">LIVE</span>
+        <div class="announcer-copy">
+          <span>TRACKSIDE COMMENTATOR</span>
+          <p id="race-commentary"></p>
+        </div>
+      </div>
+
+      <div class="race-footer">
+        <div class="race-readout"><strong id="timer">0.00</strong><span>Seconds</span></div>
+        <div class="race-status" aria-live="polite"><b id="status-title">Ready on the blocks</b><span id="status-copy">Wait for the gun, then hit your stride.</span></div>
+      </div>
+
+      <section class="ceremony" id="ceremony" aria-labelledby="ceremony-title" aria-live="polite" hidden>
+        <div class="ceremony-copy">
+          <span class="ceremony-kicker">Post-race ceremony</span>
+          <h3 id="ceremony-title">Victory ceremony</h3>
+          <p id="ceremony-winner-name"></p>
+          <p class="ceremony-result" id="ceremony-result"></p>
+          <p class="ceremony-personal-best" id="ceremony-personal-best"></p>
+          <p class="ceremony-world-record" id="ceremony-world-record">100m world record · 9.58s</p>
+        </div>
+        <div class="ceremony-stage" aria-hidden="true">
+          <span class="ceremony-trophy">🏆</span>
+          <div class="ceremony-podium">1</div>
+          <div class="ceremony-athlete" id="ceremony-athlete">
+            <svg class="ceremony-medal" viewBox="0 0 36 52" aria-hidden="true">
+              <defs>
+                <linearGradient id="medal-ribbon-left" x1="0" x2="1">
+                  <stop stop-color="#b92e3c"/>
+                  <stop offset="1" stop-color="#f06464"/>
+                </linearGradient>
+                <linearGradient id="medal-ribbon-right" x1="0" x2="1">
+                  <stop stop-color="#f7f1dc"/>
+                  <stop offset="1" stop-color="#c5d3d5"/>
+                </linearGradient>
+                <radialGradient id="medal-gold" cx=".32" cy=".24" r=".82">
+                  <stop stop-color="#fff5b0"/>
+                  <stop offset=".35" stop-color="#ffd54b"/>
+                  <stop offset=".72" stop-color="#d89a1f"/>
+                  <stop offset="1" stop-color="#95600f"/>
+                </radialGradient>
+              </defs>
+              <path d="M4 1h11l6 18-7 5-8-5z" fill="url(#medal-ribbon-left)"/>
+              <path d="M21 1h11l-2 18-8 5-7-5z" fill="url(#medal-ribbon-right)"/>
+              <circle cx="18" cy="33" r="14.5" fill="#79500f"/>
+              <circle cx="18" cy="32.5" r="12.8" fill="url(#medal-gold)" stroke="#ffe98b" stroke-width="1"/>
+              <circle cx="18" cy="32.5" r="10.1" fill="none" stroke="#fff1a5" stroke-opacity=".8" stroke-width=".8"/>
+              <path d="m18 24.5 2.4 5 5.5.8-4 3.8 1 5.5-4.9-2.7-4.9 2.7 1-5.5-4-3.8 5.5-.8z" fill="#fff2b0" stroke="#ba7911" stroke-width=".7" stroke-linejoin="round"/>
+              <path d="M10 28c1.3-3.1 3.8-5 7-5.5" fill="none" stroke="#fff9d6" stroke-linecap="round" stroke-opacity=".75" stroke-width="1.2"/>
+            </svg>
+          </div>
+        </div>
+        <div class="ceremony-song">
+          <span class="ceremony-song-label">Victory anthem · We Are the Champions</span>
+          <div class="spotify-embed" id="ceremony-song-player" aria-label="We Are the Champions Spotify player"></div>
+          <small>Starting automatically; tap Play if Spotify or your browser blocks autoplay.</small>
+          <a href="https://open.spotify.com/track/5OopR4VVuv6WK07X8ZM9v7" target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a>
+        </div>
+      </section>
+
+      <section class="winner-song" id="winner-song" aria-label="Race soundtrack" hidden>
+        <div class="winner-song-copy">
+          <span>Race soundtrack</span>
+          <strong>Lush Life</strong>
+          <small>Zara Larsson · Streaming via Spotify; tap Play if autoplay is blocked.</small>
+          <a href="https://open.spotify.com/track/7BtuGcLg4pgQmbihnWkhEp" target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a>
+        </div>
+        <div class="spotify-embed" id="winner-song-player" aria-label="Lush Life Spotify player"></div>
+      </section>
+
+      <div class="controls" id="controls">
+        <div class="control-copy">
+          <div class="key-pair" aria-hidden="true"><kbd>A</kbd><kbd>D</kbd></div>
+          <p><strong>Alternate left and right</strong><br>Tap as fast as you can to sprint.</p>
+        </div>
+        <div class="actions">
+          <div class="step-buttons" aria-label="Sprint controls">
+            <button class="step-button" id="left-step" type="button" aria-label="Left stride">←</button>
+            <button class="step-button" id="right-step" type="button" aria-label="Right stride">→</button>
+          </div>
+          <button class="start-button" id="start-button" type="button">Start race</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="bottom-note"><span>Space to start</span><span>A / D to sprint</span><span>Run your race</span></div>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const lanes = [...document.querySelectorAll(".lane")];
+      lanes.forEach((lane, index) => {
+        lane.querySelector(".runner-position").dataset.bib = String(index + 1);
+      });
+      const distanceLabel = document.querySelector("#distance");
+      const distanceTotal = document.querySelector("#distance-total");
+      const eventTitle = document.querySelector("#event-title");
+      const ovalEventLabel = document.querySelector("#oval-event-label");
+      const ovalLapLabel = document.querySelector("#oval-lap-label");
+      const eventButtons = [...document.querySelectorAll(".event-button")];
+      const athleteCountryInput = document.querySelector("#athlete-country");
+      const athleteNameInput = document.querySelector("#athlete-name");
+      const athleteColorInput = document.querySelector("#athlete-color");
+      const athleteEditorStatus = document.querySelector("#athlete-editor-status");
+      const playerLane = document.querySelector(".lane.is-player");
+      const playerCountryFlag = document.querySelector("#player-country-flag");
+      const playerLaneLabel = document.querySelector("#player-lane-label");
+      const playerRosterLabel = document.querySelector("#player-roster-label");
+      const timerLabel = document.querySelector("#timer");
+      const stadiumTimerLabel = document.querySelector("#stadium-timer-value");
+      const statusTitle = document.querySelector("#status-title");
+      const statusCopy = document.querySelector("#status-copy");
+      const raceAnnouncer = document.querySelector("#race-announcer");
+      const raceCommentary = document.querySelector("#race-commentary");
+      const startButton = document.querySelector("#start-button");
+      const countdownOverlay = document.querySelector("#countdown-overlay");
+      const ceremony = document.querySelector("#ceremony");
+      const ceremonyWinnerName = document.querySelector("#ceremony-winner-name");
+      const ceremonyResult = document.querySelector("#ceremony-result");
+      const ceremonyPersonalBest = document.querySelector("#ceremony-personal-best");
+      const ceremonyWorldRecord = document.querySelector("#ceremony-world-record");
+      const worldRecordTimer = document.querySelector("#world-record-timer");
+      const ceremonyAthlete = document.querySelector("#ceremony-athlete");
+      const ceremonyMedal = document.querySelector(".ceremony-medal");
+      const ceremonySongPlayer = document.querySelector("#ceremony-song-player");
+      const winnerSong = document.querySelector("#winner-song");
+      const winnerSongPlayer = document.querySelector("#winner-song-player");
+      const toast = document.querySelector("#toast");
+      const track = document.querySelector("#track");
+      const gameShell = document.querySelector(".game-shell");
+      let raceLength = 100;
+      const finishRunoutMeters = 8;
+      const racers = [
+        { distance: 0, speed: 9.0, finish: null },
+        { distance: 0, speed: 9.45, finish: null },
+        { distance: 0, speed: 0, finish: null },
+        { distance: 0, speed: 9.2, finish: null }
+      ];
+      let state = "ready";
+      let lastTime = 0;
+      let elapsed = 0;
+      let lastStride = "";
+      let strideChain = 0;
+      let speed = 0;
+      let lastStepAt = 0;
+      const commentaryMilestones = new Set();
+      let toastTimeout;
+      let audioContext;
+      let crowdMaster;
+      let crowdSources = [];
+      const personalBestStorageKey = "dashline-personal-bests-v1";
+      const personalBests = loadPersonalBests();
+      const athleteProfileStorageKey = "dashline-athlete-profile-v1";
+      let athleteProfile = loadAthleteProfile();
+      const sprintWorldRecord100m = 9.58;
+      let spotifyIframeApi;
+      let spotifyController;
+      let ceremonySpotifyController;
+      let ceremonySpotifyReady = false;
+
+      window.onSpotifyIframeApiReady = api => {
+        spotifyIframeApi = api;
+        if (state === "countdown" || state === "racing") createSpotifyPlayer();
+        if (state === "finished") createCeremonySpotifyPlayer();
+      };
+
+      async function enableAudio() {
+        const AudioContextType = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextType) return;
+        audioContext ??= new AudioContextType();
+        if (audioContext.state === "suspended") await audioContext.resume();
+      }
+
+      function fireStartingGun() {
+        if (!audioContext) return;
+        const now = audioContext.currentTime;
+        const buffer = audioContext.createBuffer(1, Math.floor(audioContext.sampleRate * .24), audioContext.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) {
+          samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length);
+        }
+
+        const crack = audioContext.createBufferSource();
+        const crackFilter = audioContext.createBiquadFilter();
+        const crackGain = audioContext.createGain();
+        crack.buffer = buffer;
+        crackFilter.type = "bandpass";
+        crackFilter.frequency.setValueAtTime(1750, now);
+        crackFilter.Q.setValueAtTime(.7, now);
+        crackGain.gain.setValueAtTime(.0001, now);
+        crackGain.gain.linearRampToValueAtTime(.48, now + .004);
+        crackGain.gain.exponentialRampToValueAtTime(.0001, now + .21);
+        crack.connect(crackFilter).connect(crackGain).connect(audioContext.destination);
+        crack.start(now);
+        crack.stop(now + .22);
+
+        const boom = audioContext.createOscillator();
+        const boomGain = audioContext.createGain();
+        boom.type = "triangle";
+        boom.frequency.setValueAtTime(125, now);
+        boom.frequency.exponentialRampToValueAtTime(48, now + .16);
+        boomGain.gain.setValueAtTime(.0001, now);
+        boomGain.gain.linearRampToValueAtTime(.3, now + .006);
+        boomGain.gain.exponentialRampToValueAtTime(.0001, now + .19);
+        boom.connect(boomGain).connect(audioContext.destination);
+        boom.start(now);
+        boom.stop(now + .2);
+      }
+
+      function startCrowd() {
+        stopCrowd();
+        if (!audioContext) return;
+        const now = audioContext.currentTime;
+        const buffer = audioContext.createBuffer(1, Math.floor(audioContext.sampleRate * 2), audioContext.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) {
+          samples[i] = Math.random() * 2 - 1;
+        }
+
+        const master = audioContext.createGain();
+        master.gain.setValueAtTime(.0001, now);
+        master.gain.linearRampToValueAtTime(.48, now + .18);
+        master.gain.setValueAtTime(.48, now + .42);
+        master.gain.linearRampToValueAtTime(.07, now + 2.4);
+        master.connect(audioContext.destination);
+
+        const bands = [
+          { type: "lowpass", frequency: 420, gain: .3 },
+          { type: "bandpass", frequency: 900, gain: .34 },
+          { type: "bandpass", frequency: 1700, gain: .23 },
+          { type: "bandpass", frequency: 2800, gain: .1 }
+        ];
+        crowdSources = bands.map(band => {
+          const source = audioContext.createBufferSource();
+          const filter = audioContext.createBiquadFilter();
+          const gain = audioContext.createGain();
+          source.buffer = buffer;
+          source.loop = true;
+          filter.type = band.type;
+          filter.frequency.setValueAtTime(band.frequency, now);
+          filter.Q.setValueAtTime(.7, now);
+          gain.gain.setValueAtTime(band.gain, now);
+          source.connect(filter).connect(gain).connect(master);
+          source.start(now);
+          return source;
+        });
+        crowdMaster = master;
+      }
+
+      function stopCrowd() {
+        if (!crowdMaster) return;
+        const now = audioContext.currentTime;
+        crowdMaster.gain.cancelScheduledValues(now);
+        crowdMaster.gain.setTargetAtTime(.0001, now, .08);
+        crowdSources.forEach(source => source.stop(now + .5));
+        crowdSources = [];
+        crowdMaster = undefined;
+      }
+
+      function playTone(frequency, duration, type, volume) {
+        if (!audioContext) return;
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + .008);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration + .01);
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toast.classList.remove("show"), 1100);
+      }
+
+      function loadPersonalBests() {
+        try {
+          const stored = window.localStorage.getItem(personalBestStorageKey);
+          if (!stored) return {};
+          const parsed = JSON.parse(stored);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new TypeError("Saved personal bests have an invalid format.");
+          }
+          return [100, 200, 400, 800, 1500].reduce((bests, distance) => {
+            const time = parsed[distance];
+            if (typeof time === "number" && Number.isFinite(time) && time > 0) {
+              bests[distance] = Number(time.toFixed(2));
+            }
+            return bests;
+          }, {});
+        } catch (error) {
+          console.error("Could not load saved personal bests.", error);
+          showToast("Saved personal bests could not be loaded.");
+          return {};
+        }
+      }
+
+      function savePersonalBests() {
+        try {
+          window.localStorage.setItem(personalBestStorageKey, JSON.stringify(personalBests));
+        } catch (error) {
+          console.error("Could not save personal bests.", error);
+          showToast("Your personal best could not be saved.");
+        }
+      }
+
+      function loadAthleteProfile() {
+        const defaultProfile = { country: "GBR", name: "YOU", color: "#d7fa54" };
+        try {
+          const stored = window.localStorage.getItem(athleteProfileStorageKey);
+          if (!stored) return defaultProfile;
+          const parsed = JSON.parse(stored);
+          const countryOption = [...athleteCountryInput.options].find(option => option.value === parsed.country);
+          const name = typeof parsed.name === "string" ? parsed.name.trim().slice(0, 16) : "";
+          const color = typeof parsed.color === "string" && /^#[\da-f]{6}$/i.test(parsed.color)
+            ? parsed.color
+            : "";
+          if (!parsed || typeof parsed !== "object" || !countryOption || !name || !color) {
+            throw new TypeError("Saved athlete details have an invalid format.");
+          }
+          return { country: countryOption.value, name, color };
+        } catch (error) {
+          console.error("Could not load saved athlete details.", error);
+          showToast("Saved athlete details could not be loaded.");
+          return defaultProfile;
+        }
+      }
+
+      function saveAthleteProfile(profile) {
+        try {
+          window.localStorage.setItem(athleteProfileStorageKey, JSON.stringify(profile));
+          return true;
+        } catch (error) {
+          console.error("Could not save athlete details.", error);
+          showToast("Your athlete details could not be saved.");
+          return false;
+        }
+      }
+
+      function applyAthleteProfile(profile) {
+        const countryOption = [...athleteCountryInput.options].find(option => option.value === profile.country);
+        if (!countryOption) {
+          throw new TypeError(`Unsupported athlete country: ${profile.country}`);
+        }
+        athleteCountryInput.value = profile.country;
+        athleteNameInput.value = profile.name;
+        athleteColorInput.value = profile.color;
+        playerCountryFlag.textContent = countryOption.dataset.flag;
+        playerCountryFlag.setAttribute("aria-label", `${countryOption.dataset.countryName} flag`);
+        playerLaneLabel.textContent = `${profile.country} · ${profile.name}`;
+        playerRosterLabel.textContent = `3 · ${countryOption.dataset.flag} ${profile.country} · ${profile.name}`;
+        playerLane.style.setProperty("--player-kit-color", profile.color);
+        ceremonyAthlete.style.setProperty("--player-kit-color", profile.color);
+        athleteEditorStatus.textContent = `${countryOption.dataset.countryName} · ${profile.name} · kit color applied to lane 3.`;
+      }
+
+      function saveAthleteSettings() {
+        if (state === "countdown" || state === "racing") {
+          showToast("Wait until the race is over to edit your sprinter.");
+          return;
+        }
+        const countryOption = athleteCountryInput.selectedOptions[0];
+        const profile = {
+          country: countryOption.value,
+          name: athleteNameInput.value.trim().slice(0, 16) || "YOU",
+          color: athleteColorInput.value.toLowerCase()
+        };
+        athleteProfile = profile;
+        applyAthleteProfile(athleteProfile);
+        if (saveAthleteProfile(athleteProfile)) showToast("Sprinter details saved.");
+      }
+
+      function announceCommentary(message) {
+        raceAnnouncer.hidden = false;
+        raceCommentary.textContent = message;
+        const speech = window.speechSynthesis;
+        if (!speech || typeof window.SpeechSynthesisUtterance !== "function") return;
+        speech.cancel();
+        const line = new window.SpeechSynthesisUtterance(message);
+        line.lang = "en-US";
+        line.rate = 1.04;
+        line.pitch = 1;
+        speech.speak(line);
+      }
+
+      function updateRaceCommentary() {
+        const leaderIndex = racers.reduce(
+          (bestIndex, racer, index) => racer.distance > racers[bestIndex].distance ? index : bestIndex,
+          0
+        );
+        const leaderLaneName = lanes[leaderIndex].querySelector(".lane-name");
+        const flag = leaderLaneName.querySelector(".country-flag");
+        const leaderName = leaderLaneName.textContent
+          .replace(flag?.textContent ?? "", "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const progress = racers[leaderIndex].distance / raceLength;
+
+        if (progress >= .45 && !commentaryMilestones.has("mid-race")) {
+          commentaryMilestones.add("mid-race");
+          announceCommentary(`At the halfway mark, ${leaderName} is setting the pace!`);
+        } else if (progress >= .82 && !commentaryMilestones.has("final-stretch")) {
+          commentaryMilestones.add("final-stretch");
+          announceCommentary(`Into the final stretch, and ${leaderName} is leading the charge!`);
+        }
+      }
+
+      function createSpotifyPlayer() {
+        if (!spotifyIframeApi || spotifyController) return;
+        spotifyIframeApi.createController(
+          winnerSongPlayer,
+          { uri: "spotify:track:7BtuGcLg4pgQmbihnWkhEp", width: 360, height: 152 },
+          controller => {
+            spotifyController = controller;
+            controller.addListener("ready", () => {
+              if (state === "countdown" || state === "racing") controller.play();
+            });
+          }
+        );
+      }
+
+      function createCeremonySpotifyPlayer() {
+        if (!spotifyIframeApi || ceremonySpotifyController) return;
+        spotifyIframeApi.createController(
+          ceremonySongPlayer,
+          { uri: "spotify:track:5OopR4VVuv6WK07X8ZM9v7", width: 360, height: 152 },
+          controller => {
+            ceremonySpotifyController = controller;
+            controller.addListener("ready", () => {
+              ceremonySpotifyReady = true;
+              if (state === "finished" && gameShell.classList.contains("is-ceremony")) controller.play();
+            });
+          }
+        );
+      }
+
+      function playCeremonySong() {
+        if (!ceremonySpotifyController) {
+          createCeremonySpotifyPlayer();
+          return;
+        }
+        if (ceremonySpotifyReady) {
+          ceremonySpotifyController.restart();
+          ceremonySpotifyController.play();
+        }
+      }
+
+      function render() {
+        const ovalEvent = raceLength >= 200;
+        const laneRadii = [442.5, 407.5, 372.5, 337.5];
+        const laneRadiusY = [194.5, 159.5, 124.5, 89.5];
+        racers.forEach((racer, index) => {
+          const progress = Math.min(1, racer.distance / raceLength);
+          const lane = lanes[index];
+          const runnerPosition = lane.querySelector(".runner-position");
+          const startingBlock = lane.querySelector(".starting-block");
+          const runnerSpeed = index === 2 ? speed : racer.speed;
+          const strideDuration = `${Math.max(.16, .42 - runnerSpeed * .02).toFixed(2)}s`;
+          if (runnerPosition.style.getPropertyValue("--stride-duration") !== strideDuration) {
+            runnerPosition.style.setProperty("--stride-duration", strideDuration);
+          }
+          if (ovalEvent) {
+            const sweep = Math.PI * 2 * (raceLength / 400);
+            const angle = -Math.PI / 2 - progress * sweep;
+            const worldX = 500 + laneRadii[index] * Math.cos(angle);
+            const worldY = 260 + laneRadiusY[index] * Math.sin(angle);
+            const scaleX = track.clientWidth / 1000;
+            const scaleY = track.clientHeight / 520;
+            const facing = Math.sin(angle) < 0 ? -1 : 1;
+            const lean = Math.cos(angle) * 10;
+            const size = .76 + worldY / 520 * .42;
+            runnerPosition.style.left = `${worldX * scaleX}px`;
+            runnerPosition.style.top = `${worldY * scaleY}px`;
+            runnerPosition.style.transform = `translate(-50%, -50%) rotate(${lean}deg) scaleX(${facing}) scale(${size})`;
+            startingBlock.style.left = `${500 * scaleX}px`;
+            startingBlock.style.top = `${(260 - laneRadiusY[index]) * scaleY}px`;
+            startingBlock.style.transform = `translate(-50%, -50%) rotate(180deg)`;
+            lane.style.zIndex = `${4 + Math.floor(progress * 5)}`;
+          } else {
+            const usableWidth = track.clientWidth - 154;
+            const straightProgress = Math.min(
+              1 + finishRunoutMeters / raceLength,
+              racer.distance / raceLength
+            );
+            runnerPosition.style.left = `${28 + straightProgress * usableWidth}px`;
+            runnerPosition.style.top = "";
+            runnerPosition.style.transform = "";
+            startingBlock.style.left = "";
+            startingBlock.style.top = "";
+            startingBlock.style.transform = "";
+            lane.style.zIndex = "";
+          }
+        });
+        distanceLabel.textContent = Math.floor(racers[2].distance);
+        timerLabel.textContent = elapsed.toFixed(2);
+        stadiumTimerLabel.textContent = elapsed.toFixed(2);
+        if (raceLength >= 800) {
+          const totalLaps = Math.ceil(raceLength / 400);
+          const firstLapDistance = raceLength % 400 || 400;
+          const completedDistance = racers[2].distance;
+          const currentLap = Math.min(
+            totalLaps,
+            completedDistance < firstLapDistance
+              ? 1
+              : 2 + Math.floor((completedDistance - firstLapDistance) / 400)
+          );
+          ovalLapLabel.textContent = `LAP ${currentLap} / ${totalLaps}`;
+          ovalLapLabel.hidden = false;
+        } else {
+          ovalLapLabel.hidden = true;
+        }
+      }
+
+      function resetRace() {
+        gameShell.classList.remove("is-ceremony");
+        ceremony.hidden = true;
+        ceremonyAthlete.querySelector(".runner")?.remove();
+        ceremonySpotifyController?.pause();
+        window.speechSynthesis?.cancel();
+        raceAnnouncer.hidden = true;
+        raceCommentary.textContent = "";
+        commentaryMilestones.clear();
+        winnerSong.hidden = true;
+        spotifyController?.pause();
+        stopCrowd();
+        lanes.forEach(lane => lane.classList.remove("is-winner"));
+        racers.forEach((racer, index) => {
+          racer.distance = 0;
+          racer.finish = null;
+          racer.speed = index === 0 ? 9.0 : index === 1 ? 9.45 : index === 3 ? 9.2 : 0;
+        });
+        elapsed = 0;
+        speed = 0;
+        strideChain = 0;
+        lastStride = "";
+        lastStepAt = 0;
+        render();
+      }
+
+      function selectEvent(button) {
+        if (state === "countdown" || state === "racing") return;
+        raceLength = Number(button.dataset.distance);
+        eventButtons.forEach(eventButton => {
+          eventButton.setAttribute("aria-pressed", String(eventButton === button));
+        });
+        eventTitle.textContent = `Final · ${raceLength}m sprint`;
+        distanceTotal.textContent = raceLength;
+        ovalEventLabel.textContent = `${raceLength}M FINAL`;
+        track.classList.toggle("is-oval", raceLength >= 200);
+        track.classList.toggle("is-1500", raceLength === 1500);
+        worldRecordTimer.hidden = raceLength !== 100;
+        ceremonyWorldRecord.hidden = raceLength !== 100;
+        state = "ready";
+        resetRace();
+        statusTitle.textContent = "Ready on the blocks";
+        statusCopy.textContent = "Wait for the gun, then hit your stride.";
+        startButton.textContent = "Start race";
+        startButton.disabled = false;
+      }
+
+      function finishRace() {
+        state = "finished";
+        track.classList.remove("is-racing");
+        window.speechSynthesis?.cancel();
+        raceAnnouncer.hidden = true;
+        spotifyController?.pause();
+        stopCrowd();
+        eventButtons.forEach(button => { button.disabled = false; });
+        const sorted = racers
+          .map((racer, lane) => ({ lane, finish: racer.finish ?? elapsed }))
+          .sort((a, b) => a.finish - b.finish);
+        const playerTime = Number(racers[2].finish.toFixed(2));
+        const previousPersonalBest = personalBests[raceLength];
+        const isPersonalBest = previousPersonalBest === undefined || playerTime < previousPersonalBest;
+        if (isPersonalBest) {
+          personalBests[raceLength] = playerTime;
+          savePersonalBests();
+        }
+        const winnerLane = lanes[sorted[0].lane];
+        winnerLane.classList.add("is-winner");
+        ceremonyAthlete.dataset.lane = winnerLane.dataset.lane;
+        ceremonyAthlete.classList.toggle("is-player", winnerLane.classList.contains("is-player"));
+        ceremonyAthlete.replaceChildren(winnerLane.querySelector(".runner").cloneNode(true), ceremonyMedal);
+        ceremonyWinnerName.textContent = winnerLane.querySelector(".lane-name").textContent.trim();
+        ceremonyResult.textContent = `${raceLength}m final · 1st place · ${racers[sorted[0].lane].finish.toFixed(2)}s`;
+        ceremonyPersonalBest.textContent = isPersonalBest
+          ? `NEW PERSONAL BEST — ${playerTime.toFixed(2)}s`
+          : `No new PB · your best is ${previousPersonalBest.toFixed(2)}s`;
+        ceremonyWorldRecord.hidden = raceLength !== 100;
+        if (raceLength === 100) {
+          if (playerTime < sprintWorldRecord100m) {
+            ceremonyWorldRecord.textContent = `NEW WORLD RECORD — ${playerTime.toFixed(2)}s (previous: 9.58s)`;
+          } else if (playerTime === sprintWorldRecord100m) {
+            ceremonyWorldRecord.textContent = "100m world record matched · 9.58s";
+          } else {
+            ceremonyWorldRecord.textContent = "100m world record · 9.58s";
+          }
+        }
+        ceremony.hidden = false;
+        gameShell.classList.add("is-ceremony");
+        playCeremonySong();
+        const playerPlace = sorted.findIndex(racer => racer.lane === 2) + 1;
+        const place = ["1st", "2nd", "3rd", "4th"][playerPlace - 1];
+        statusTitle.textContent = playerPlace === 1 ? "You take the win!" : `You finish ${place}`;
+        statusCopy.textContent = `Official time: ${racers[2].finish.toFixed(2)} seconds`;
+        startButton.textContent = "Race again";
+        startButton.disabled = false;
+        showToast(playerPlace === 1 ? "CHAMPION — what a finish!" : `${place.toUpperCase()} PLACE — run it back!`);
+      }
+
+      function step(dt) {
+        elapsed += dt;
+        racers.forEach((racer, index) => {
+          if (racer.finish !== null) {
+            if (raceLength === 100) {
+              const runoutSpeed = index === 2 ? Math.max(speed, 8) : racer.speed;
+              racer.distance = Math.min(
+                raceLength + finishRunoutMeters,
+                racer.distance + runoutSpeed * dt
+              );
+            }
+            return;
+          }
+          if (index === 2) {
+            speed = Math.max(0, speed - dt * 1.1);
+            racer.distance += speed * dt;
+          } else {
+            const wobble = 1 + Math.sin(elapsed * (index + 2.3) + index) * .035;
+            racer.distance += racer.speed * wobble * dt;
+          }
+          if (racer.distance >= raceLength) {
+            racer.distance = raceLength;
+            racer.finish = elapsed;
+          }
+        });
+        render();
+        updateRaceCommentary();
+        const finishedCount = racers.filter(racer => racer.finish !== null).length;
+        const allFinished = finishedCount === racers.length;
+        const allPastFinish = raceLength !== 100 || racers.every(
+          racer => racer.distance >= raceLength + finishRunoutMeters
+        );
+        if (allFinished && allPastFinish) {
+          finishRace();
+        } else if (finishedCount === racers.length) {
+          statusTitle.textContent = "Everyone crossed the line";
+          statusCopy.textContent = "Final run-out — the results are next.";
+        } else if (finishedCount > 0) {
+          const remaining = racers.length - finishedCount;
+          statusTitle.textContent = racers[2].finish !== null
+            ? "You crossed the line"
+            : `${finishedCount} of ${racers.length} runners have finished`;
+          statusCopy.textContent = `${finishedCount} crossed, ${remaining} still running. The race ends when everyone finishes.`;
+          if (racers.some((racer, index) => index !== 2 && racer.finish !== null)) {
+            const firstFinished = racers
+              .filter((racer, index) => index !== 2 && racer.finish !== null)
+              .sort((a, b) => a.finish - b.finish)[0];
+            if (!firstFinished.announced) {
+              firstFinished.announced = true;
+              showToast("A rival is closing in!");
+            }
+          }
+        }
+      }
+
+      function frame(now) {
+        if (state !== "racing") return;
+        const dt = Math.min((now - lastTime) / 1000, .05);
+        lastTime = now;
+        step(dt);
+        if (state === "racing") requestAnimationFrame(frame);
+      }
+
+      function stride(direction) {
+        if (state !== "racing") return;
+        if (direction === lastStride) {
+          strideChain = 0;
+          speed = Math.max(0, speed - .45);
+          statusTitle.textContent = "Switch your stride!";
+          statusCopy.textContent = "Alternate left and right to keep your speed.";
+          showToast("Switch sides to keep your pace!");
+          return;
+        }
+        const now = performance.now();
+        const interval = lastStepAt ? now - lastStepAt : 260;
+        const rhythm = Math.max(.55, 1 - Math.abs(interval - 190) / 560);
+        strideChain = Math.min(strideChain + 1, 12);
+        speed = Math.min(12.7, speed + .78 + rhythm * .34 + strideChain * .025);
+        lastStepAt = now;
+        lastStride = direction;
+        statusTitle.textContent = speed > 10.8 ? "Flying down the track!" : "Good rhythm — keep it up";
+        statusCopy.textContent = `${speed.toFixed(1)} m/s · ${strideChain} stride${strideChain === 1 ? "" : "s"} in rhythm`;
+      }
+
+      async function startRace() {
+        if (state === "countdown" || state === "racing") return;
+        resetRace();
+        state = "countdown";
+        eventButtons.forEach(button => { button.disabled = true; });
+        winnerSong.hidden = false;
+        if (spotifyController) {
+          spotifyController.restart();
+          spotifyController.play();
+        } else {
+          createSpotifyPlayer();
+        }
+        createCeremonySpotifyPlayer();
+        await enableAudio();
+        startButton.disabled = true;
+        statusTitle.textContent = "Set...";
+        statusCopy.textContent = "Get ready to alternate your strides.";
+        for (const count of ["3", "2", "1"]) {
+          if (state !== "countdown") return;
+          statusTitle.textContent = count;
+          statusCopy.textContent = "Get set...";
+          countdownOverlay.textContent = count;
+          countdownOverlay.classList.remove("is-go");
+          countdownOverlay.classList.add("is-visible");
+          playTone(620, .12, "sine", .07);
+          await new Promise(resolve => setTimeout(resolve, 850));
+        }
+        if (state !== "countdown") return;
+        statusTitle.textContent = "GO!";
+        statusCopy.textContent = "Sprint! Sprint! Sprint!";
+        countdownOverlay.textContent = "GO!";
+        countdownOverlay.classList.add("is-go");
+        fireStartingGun();
+        startCrowd();
+        showToast("GO! GO! GO!");
+        state = "racing";
+        track.classList.add("is-racing");
+        commentaryMilestones.clear();
+        announceCommentary("And they're off! The sprinters explode from the blocks.");
+        window.setTimeout(() => countdownOverlay.classList.remove("is-visible", "is-go"), 260);
+        startButton.disabled = true;
+        lastTime = performance.now();
+        requestAnimationFrame(frame);
+      }
+
+      document.addEventListener("keydown", event => {
+        if (event.repeat) return;
+        if (event.code === "Space") {
+          event.preventDefault();
+          if (state === "ready" || state === "finished") startRace();
+          return;
+        }
+        const key = event.key.toLowerCase();
+        if (key === "a" || key === "arrowleft") {
+          event.preventDefault();
+          stride("left");
+        } else if (key === "d" || key === "arrowright") {
+          event.preventDefault();
+          stride("right");
+        }
+      });
+      document.querySelector("#left-step").addEventListener("pointerdown", () => stride("left"));
+      document.querySelector("#right-step").addEventListener("pointerdown", () => stride("right"));
+      document.querySelector("#apply-athlete").addEventListener("click", saveAthleteSettings);
+      eventButtons.forEach(button => button.addEventListener("click", () => selectEvent(button)));
+      startButton.addEventListener("click", startRace);
+      window.addEventListener("resize", render);
+
+      applyAthleteProfile(athleteProfile);
+      render();
+    })();
+  </script>
+  <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+</body>
+</html>
